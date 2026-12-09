@@ -677,8 +677,24 @@ void QuattOduSimulator::update() {
                          : (now - this->last_update_ms_) / 1000.0f;
   this->last_update_ms_ = now;
   if (this->simulation_enabled_) {
+    if (!this->hydraulic_reference_) {
+      for (auto &model : this->models_)
+        model.update(dt_s);
+      return;
+    }
+    const auto &first = this->models_[0];
+    const auto &second = this->models_[1];
+    const auto &a = first.state();
+    const auto &b = second.state();
+    const bool blocked = a.force_no_flow || b.force_no_flow;
+    const float external = (a.force_flow_without_relay || b.force_flow_without_relay) ? 800.0f : 0.0f;
+    const float target = hydraulics::target_flow(
+        {first.enabled() && a.pump_request, a.pump_ipwm},
+        {second.enabled() && b.pump_request, b.pump_ipwm}, this->hydraulic_factor_, blocked, external);
+    const float step = std::min(dt_s, 2.0f);
+    this->hydraulic_sample_ = hydraulics::advance(this->hydraulic_sample_, target, step);
     for (auto &model : this->models_)
-      model.update(dt_s);
+      hydraulics::update_model(model, step, this->hydraulic_sample_);
   }
 }
 

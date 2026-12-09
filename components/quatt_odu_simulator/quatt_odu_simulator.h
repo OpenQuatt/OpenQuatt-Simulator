@@ -7,6 +7,7 @@
 #include "esphome/components/modbus/modbus.h"
 #include "esphome/core/component.h"
 #include "quatt_odu_simulator_model.h"
+#include "quatt_hydraulic_model.h"
 
 namespace esphome::quatt_odu_simulator {
 
@@ -210,6 +211,15 @@ public:
     return -1;
   }
 
+  void set_hydraulic_reference(bool enabled, float factor) {
+    if (enabled && !this->hydraulic_reference_) {
+      const auto &source = this->models_[0].enabled() ? this->models_[0] : this->models_[1];
+      this->hydraulic_sample_ = {source.state().flow_lph, source.state().flow_lph > 0.0f ? 1.0f : 0.0f};
+    }
+    this->hydraulic_reference_ = enabled;
+    if (std::isfinite(factor) && factor >= 0.0f && factor <= 1.5f)
+      this->hydraulic_factor_ = factor;
+  }
   void set_simulation_enabled(bool enabled) {
     this->simulation_enabled_ = enabled;
   }
@@ -319,6 +329,9 @@ protected:
   std::array<uint8_t, 2> addresses_{{1U, 2U}};
   std::array<bool, 2> odu_responses_enabled_{{true, true}};
   QuattOduModbusHub *hub_{nullptr};
+  bool hydraulic_reference_{false};
+  float hydraulic_factor_{1.0f};
+  hydraulics::Sample hydraulic_sample_{};
   bool simulation_enabled_{true};
   bool responses_enabled_{true};
   uint32_t last_update_ms_{0};

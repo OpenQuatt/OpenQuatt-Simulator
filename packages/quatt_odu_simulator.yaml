@@ -194,6 +194,14 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
 
   - platform: template
+    id: odu_hydraulic_reference
+    name: "ODU Duo v1.5 hydraulic reference"
+    icon: mdi:pump
+    entity_category: config
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+
+  - platform: template
     id: odu_external_system_pump_flow
     name: "ODU external system pump flow"
     icon: mdi:pump
@@ -757,6 +765,18 @@ number:
     step: 0.01
 
   - platform: template
+    id: odu_hydraulic_factor
+    name: "ODU hydraulic flow factor"
+    entity_category: config
+    optimistic: true
+    restore_value: false
+    initial_value: 1.0
+    min_value: 0.0
+    max_value: 1.5
+    step: 0.05
+    mode: box
+
+  - platform: template
     id: odu_1_manual_flow
     name: "ODU 1 manual flow"
     unit_of_measurement: L/h
@@ -1279,6 +1299,7 @@ interval:
       - lambda: |-
           auto &simulator = *id(odu_simulator);
           simulator.set_simulation_enabled(id(odu_simulation_enabled).state);
+          simulator.set_hydraulic_reference(id(odu_hydraulic_reference).state, id(odu_hydraulic_factor).state);
           simulator.set_responses_enabled(id(odu_responses_enabled).state);
           simulator.set_odu_responses_enabled(0, id(odu_1_responses_enabled).state);
           simulator.set_odu_responses_enabled(1, id(odu_2_responses_enabled).state);
